@@ -1,0 +1,1 @@
+escalada_grupo_docker_socket

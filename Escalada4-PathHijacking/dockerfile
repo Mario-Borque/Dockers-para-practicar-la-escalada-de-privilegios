@@ -1,0 +1,41 @@
+FROM ubuntu:latest
+
+# Evitar interacción
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Instalamos lo necesario (añadimos gcc para compilar la prueba)
+RUN apt-get update && apt-get -y upgrade && \
+    apt-get install -y \
+        openssh-server \
+        sudo \
+        vim \
+        openssl \
+        python3 \
+        gcc
+
+# Crear directorio SSH 
+RUN mkdir -p /var/run/sshd
+
+# Eliminar usuario por defecto
+RUN userdel ubuntu || true
+RUN rm -rf /home/ubuntu || true
+
+# Crear usuario vulnerable
+RUN useradd -rm -d /home/dom -s /bin/bash \
+    -p "$(openssl passwd -1 hola)" dom
+
+# Copiar nuestro código en C vulnerable
+COPY script.c /tmp/script.c
+
+# Compilar el programa vulnerable dando permisos SUID y eliminar el código fuente
+RUN gcc /tmp/script.c -o /usr/local/bin/sistema && \
+    chmod 4755 /usr/local/bin/sistema && \
+    rm /tmp/script.c
+
+# Flag
+COPY root.txt /root/root.txt
+
+# Exponer SSH
+EXPOSE 22
+
+CMD service ssh start && tail -f /dev/null

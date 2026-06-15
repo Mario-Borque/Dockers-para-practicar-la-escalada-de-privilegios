@@ -1,0 +1,7 @@
+# Este laboratorio corre un daemon de Docker DENTRO de un contenedor de Docker (Docker-in-Docker).
+# Para que dockerd arranque correctamente internamente, el contenedor padre debe ejecutarse usando el flag '--privileged'.
+# '--privileged' es solo para entornos de laboratorio locales seguros.
+
+docker build -t escalada9-docker .
+docker run -d --name lab9_docker --privileged -p 2222:22 escalada9-docker
+

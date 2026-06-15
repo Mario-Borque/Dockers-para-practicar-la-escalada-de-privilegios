@@ -1,0 +1,46 @@
+FROM ubuntu:latest
+
+# Evitar interacción
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Instalamos lo necesario
+RUN apt-get update && apt-get -y upgrade && \
+    apt-get install -y \
+        openssh-server \
+        cron \
+        sudo \
+        vim \
+        openssl \
+        dos2unix
+
+# Crear directorio SSH 
+RUN mkdir -p /var/run/sshd
+
+# Eliminar usuario por defecto
+RUN userdel ubuntu || true
+RUN rm -rf /home/ubuntu || true
+
+# Crear usuario 
+RUN useradd -rm -d /home/dom -s /bin/bash \
+    -p "$(openssl passwd -1 hola)" dom
+
+# Copiar cron y script
+COPY crontab /etc/crontab
+COPY clean.sh /usr/local/bin/clean.sh
+
+RUN dos2unix /etc/crontab /usr/local/bin/clean.sh && \
+    chmod 644 /etc/crontab && \
+    chown root:root /etc/crontab && \
+    echo "" >> /etc/crontab && \
+    sed -i 's/^session\s\+required\s\+pam_loginuid.so/# &/' /etc/pam.d/cron
+
+# Permisos inseguros 
+RUN chmod 766 /usr/local/bin/clean.sh
+
+# Flag
+COPY root.txt /root/root.txt
+
+# Exponer SSH
+EXPOSE 22
+
+CMD service ssh start && service cron start && tail -f /dev/null

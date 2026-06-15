@@ -1,0 +1,35 @@
+FROM ubuntu:latest
+
+# Evitar interacción
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Instalamos lo necesario
+RUN apt-get update && apt-get -y upgrade && \
+    apt-get install -y \
+        openssh-server \
+        sudo \
+        vim \
+        openssl \
+        python3
+
+# Crear directorio SSH 
+RUN mkdir -p /var/run/sshd
+
+# Eliminar usuario por defecto
+RUN userdel ubuntu || true
+RUN rm -rf /home/ubuntu || true
+
+# Crear usuario vulnerable
+RUN useradd -rm -d /home/dom -s /bin/bash \
+    -p "$(openssl passwd -1 hola)" dom
+
+# Configurar FIND con SUID para escalada de privilegios
+RUN chmod u+s /usr/bin/find
+
+# Flag
+COPY root.txt /root/root.txt
+
+# Exponer SSH
+EXPOSE 22
+
+CMD service ssh start && tail -f /dev/null
